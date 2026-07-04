@@ -1,0 +1,9 @@
+<svg width="800" height="800" viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg">
+<rect width="800" height="800" fill="#EEF1FB"/>
+<circle cx="400" cy="380" r="220" fill="#5A4FCF" opacity="0.08"/>
+<g transform="translate(300,280) scale(2)">
+<rect x="45" y="55" width="120" height="80" rx="6" stroke="#5A4FCF" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 145 L180 145 L170 160 L40 160 Z" stroke="#5A4FCF" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="400" y="650" text-anchor="middle" font-family="Arial, sans-serif" font-size="30" font-weight="600" fill="#5A4FCF">Laptop Sleeve</text>
+<text x="400" y="690" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" fill="#5A4FCF" opacity="0.6">EveKart Stores</text>
+</svg>

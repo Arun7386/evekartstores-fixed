@@ -1,0 +1,9 @@
+<svg width="800" height="800" viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg">
+<rect width="800" height="800" fill="#FFF6E5"/>
+<circle cx="400" cy="380" r="220" fill="#D69A1F" opacity="0.08"/>
+<g transform="translate(300,280) scale(2)">
+<rect x="65" y="55" width="80" height="100" rx="18" stroke="#D69A1F" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="105" cy="105" r="22" stroke="#D69A1F" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M85 55 L85 35 M125 55 L125 35 M85 155 L85 175 M125 155 L125 175" stroke="#D69A1F" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="400" y="650" text-anchor="middle" font-family="Arial, sans-serif" font-size="30" font-weight="600" fill="#D69A1F">Fitness Band</text>
+<text x="400" y="690" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" fill="#D69A1F" opacity="0.6">EveKart Stores</text>
+</svg>

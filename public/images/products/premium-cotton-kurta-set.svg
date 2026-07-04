@@ -1,0 +1,9 @@
+<svg width="800" height="800" viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg">
+<rect width="800" height="800" fill="#F3EFE6"/>
+<circle cx="400" cy="380" r="220" fill="#A98A52" opacity="0.08"/>
+<g transform="translate(300,280) scale(2)">
+<path d="M70 60 L100 40 L130 60 L160 50 L175 85 L150 100 L150 170 L60 170 L60 100 L35 85 L50 50 Z" stroke="#A98A52" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="400" y="650" text-anchor="middle" font-family="Arial, sans-serif" font-size="30" font-weight="600" fill="#A98A52">Cotton Kurta Set</text>
+<text x="400" y="690" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" fill="#A98A52" opacity="0.6">EveKart Stores</text>
+</svg>

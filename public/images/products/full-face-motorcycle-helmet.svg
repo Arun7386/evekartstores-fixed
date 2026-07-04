@@ -1,0 +1,9 @@
+<svg width="800" height="800" viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg">
+<rect width="800" height="800" fill="#EDEEF3"/>
+<circle cx="400" cy="380" r="220" fill="#3C4A6B" opacity="0.08"/>
+<g transform="translate(300,280) scale(2)">
+<path d="M40 130 Q40 55 100 55 Q160 55 160 130 L160 140 L40 140 Z" stroke="#3C4A6B" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M70 140 L70 160 Q70 170 80 170 L120 170 Q130 170 130 160 L130 140" stroke="#3C4A6B" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M95 95 L135 95 L135 115 L95 115 Z" stroke="#3C4A6B" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="400" y="650" text-anchor="middle" font-family="Arial, sans-serif" font-size="30" font-weight="600" fill="#3C4A6B">Motorcycle Helmet</text>
+<text x="400" y="690" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" fill="#3C4A6B" opacity="0.6">EveKart Stores</text>
+</svg>

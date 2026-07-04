@@ -1,0 +1,695 @@
+// prisma/schema.prisma
+// EveKart Stores — Complete Database Schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────
+// USERS & AUTH
+// ─────────────────────────────────────────
+
+model User {
+  id              String    @id @default(uuid())
+  name            String?
+  email           String?   @unique
+  phone           String    @unique
+  emailVerified   DateTime?
+  phoneVerified   Boolean   @default(false)
+  avatar          String?
+  role            UserRole  @default(CUSTOMER)
+  gstNumber       String?
+  loyaltyPoints   Int       @default(0)
+  language        String    @default("en")
+  referralCode    String    @unique @default(cuid())
+  referredById    String?
+  referredBy      User?     @relation("Referrals", fields: [referredById], references: [id])
+  referrals       User[]    @relation("Referrals")
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  addresses       Address[]
+  orders          Order[]
+  reviews         Review[]
+  wishlistItems   WishlistItem[]
+  cartItems       CartItem[]
+  otps            OTP[]
+  subscriptions   Subscription[]
+  affiliateLinks  AffiliateLink[]
+  loyaltyHistory  LoyaltyHistory[]
+  staffAccount    StaffAccount?
+  vendorAccount   Vendor?
+  notifications   Notification[]
+
+  @@map("users")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  MANAGER
+  CATALOG_MANAGER
+  SUPPORT_AGENT
+  FINANCE
+  VENDOR_MANAGER
+  VENDOR
+  AFFILIATE
+  CUSTOMER
+}
+
+model OTP {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  code      String
+  purpose   String   // login, verify, reset
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("otps")
+}
+
+model Address {
+  id         String  @id @default(uuid())
+  userId     String
+  user       User    @relation(fields: [userId], references: [id])
+  name       String
+  phone      String
+  line1      String
+  line2      String?
+  city       String
+  state      String
+  pincode    String
+  country    String  @default("India")
+  isDefault  Boolean @default(false)
+  orders     Order[]
+
+  @@map("addresses")
+}
+
+model StaffAccount {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id])
+  permissions Json     // granular permission flags
+  lastLogin   DateTime?
+  activityLog ActivityLog[]
+
+  @@map("staff_accounts")
+}
+
+model ActivityLog {
+  id           String       @id @default(uuid())
+  staffId      String
+  staff        StaffAccount @relation(fields: [staffId], references: [id])
+  action       String
+  resourceType String
+  resourceId   String?
+  details      Json?
+  ipAddress    String?
+  createdAt    DateTime     @default(now())
+
+  @@map("activity_logs")
+}
+
+// ─────────────────────────────────────────
+// CATALOG
+// ─────────────────────────────────────────
+
+model Category {
+  id          String       @id @default(uuid())
+  name        String
+  slug        String       @unique
+  description String?
+  image       String?
+  bannerImage String?
+  icon        String?
+  seoTitle    String?
+  seoDesc     String?
+  sortOrder   Int          @default(0)
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  collections Collection[]
+  products    Product[]
+
+  @@map("categories")
+}
+
+model Collection {
+  id          String    @id @default(uuid())
+  categoryId  String
+  category    Category  @relation(fields: [categoryId], references: [id])
+  name        String
+  slug        String    @unique
+  description String?
+  image       String?
+  bannerImage String?
+  seoTitle    String?
+  seoDesc     String?
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  products    Product[]
+
+  @@map("collections")
+}
+
+model Product {
+  id                String        @id @default(uuid())
+  title             String
+  slug              String        @unique
+  description       String        @db.Text
+  shortDescription  String?
+  images            String[]
+  model3dUrl        String?       // .glb file for Three.js
+  has360View        Boolean       @default(false)
+  price             Decimal       @db.Decimal(10,2)
+  mrp               Decimal       @db.Decimal(10,2)
+  costPrice         Decimal?      @db.Decimal(10,2)
+  gstRate           Int           @default(18) // 0, 5, 12, 18, 28
+  hsnCode           String?
+  sku               String        @unique
+  stock             Int           @default(0)
+  lowStockThreshold Int           @default(10)
+  weight            Decimal?      @db.Decimal(8,3) // kg
+  length            Decimal?      @db.Decimal(8,2) // cm
+  width             Decimal?      @db.Decimal(8,2)
+  height            Decimal?      @db.Decimal(8,2)
+  categoryId        String
+  category          Category      @relation(fields: [categoryId], references: [id])
+  collectionId      String?
+  collection        Collection?   @relation(fields: [collectionId], references: [id])
+  vendorId          String?
+  vendor            Vendor?       @relation(fields: [vendorId], references: [id])
+  tags              String[]
+  badges            String[]      // NEW, HOT, SALE, BESTSELLER
+  isActive          Boolean       @default(true)
+  isFeatured        Boolean       @default(false)
+  isSubscribable    Boolean       @default(false)
+  subscriptionIntervals String[]  // weekly, monthly, quarterly
+  seoTitle          String?
+  seoDescription    String?
+  translations      Json?         // {hi: {title, description}, ta: {...}}
+  avgRating         Decimal       @default(0) @db.Decimal(3,2)
+  reviewCount       Int           @default(0)
+  salesCount        Int           @default(0)
+  viewCount         Int           @default(0)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  variants          ProductVariant[]
+  reviews           Review[]
+  orderItems        OrderItem[]
+  cartItems         CartItem[]
+  wishlistItems     WishlistItem[]
+  notifyList        NotifyMe[]
+  relatedProducts   ProductRelation[] @relation("ProductRelations")
+  relatedTo         ProductRelation[] @relation("RelatedToProducts")
+
+  @@map("products")
+}
+
+model ProductVariant {
+  id         String   @id @default(uuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name       String   // "Color / Size"
+  options    Json     // [{color: "Blue", size: "XL", sku: "EK-001-BL-XL", stock: 10, price: 999}]
+  createdAt  DateTime @default(now())
+
+  @@map("product_variants")
+}
+
+model ProductRelation {
+  productId  String
+  product    Product  @relation("ProductRelations", fields: [productId], references: [id])
+  relatedId  String
+  related    Product  @relation("RelatedToProducts", fields: [relatedId], references: [id])
+  type       String   // related, upsell, cross_sell
+
+  @@id([productId, relatedId])
+  @@map("product_relations")
+}
+
+model NotifyMe {
+  id        String   @id @default(uuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  email     String?
+  phone     String?
+  notified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("notify_me")
+}
+
+// ─────────────────────────────────────────
+// CART & WISHLIST
+// ─────────────────────────────────────────
+
+model CartItem {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  variantId String?
+  quantity  Int      @default(1)
+  options   Json?    // selected variant options
+  addedAt   DateTime @default(now())
+
+  @@unique([userId, productId, variantId])
+  @@map("cart_items")
+}
+
+model WishlistItem {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  productId String
+  product   Product  @relation(fields: [productId], references: [id])
+  addedAt   DateTime @default(now())
+
+  @@unique([userId, productId])
+  @@map("wishlist_items")
+}
+
+// ─────────────────────────────────────────
+// ORDERS & PAYMENTS
+// ─────────────────────────────────────────
+
+model Order {
+  id                  String        @id @default(uuid())
+  orderNumber         String        @unique // EK-2024-00001
+  userId              String
+  user                User          @relation(fields: [userId], references: [id])
+  addressId           String
+  address             Address       @relation(fields: [addressId], references: [id])
+  subtotal            Decimal       @db.Decimal(10,2)
+  couponCode          String?
+  couponDiscount      Decimal       @default(0) @db.Decimal(10,2)
+  gstAmount           Decimal       @db.Decimal(10,2)
+  shippingCharge      Decimal       @default(0) @db.Decimal(10,2)
+  codCharge           Decimal       @default(0) @db.Decimal(10,2)
+  grandTotal          Decimal       @db.Decimal(10,2)
+  paymentMethod       PaymentMethod
+  paymentStatus       PaymentStatus @default(PENDING)
+  razorpayOrderId     String?
+  razorpayPaymentId   String?
+  razorpaySignature   String?
+  codVerified         Boolean       @default(false)
+  fulfillmentStatus   FulfillStatus @default(UNFULFILLED)
+  shiprocketOrderId   String?
+  shiprocketShipmentId String?
+  awbCode             String?
+  courier             String?
+  trackingUrl         String?
+  estimatedDelivery   DateTime?
+  deliveredAt         DateTime?
+  invoiceUrl          String?
+  invoiceNumber       String?
+  buyerGstin          String?
+  notes               String?
+  isGiftOrder         Boolean       @default(false)
+  giftMessage         String?
+  returnInitiated     Boolean       @default(false)
+  cancelledAt         DateTime?
+  cancelReason        String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  items               OrderItem[]
+  statusHistory       OrderStatusHistory[]
+  refund              Refund?
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String   @id @default(uuid())
+  orderId     String
+  order       Order    @relation(fields: [orderId], references: [id])
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id])
+  title       String   // snapshot at time of order
+  image       String
+  sku         String
+  variantInfo Json?    // {color: "Blue", size: "XL"}
+  quantity    Int
+  unitPrice   Decimal  @db.Decimal(10,2)
+  gstRate     Int
+  gstAmount   Decimal  @db.Decimal(10,2)
+  totalPrice  Decimal  @db.Decimal(10,2)
+  vendorId    String?
+  review      Review?
+
+  @@map("order_items")
+}
+
+model OrderStatusHistory {
+  id        String   @id @default(uuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id])
+  status    String
+  note      String?
+  createdAt DateTime @default(now())
+  createdBy String?  // staff user id
+
+  @@map("order_status_history")
+}
+
+model Refund {
+  id                String       @id @default(uuid())
+  orderId           String       @unique
+  order             Order        @relation(fields: [orderId], references: [id])
+  amount            Decimal      @db.Decimal(10,2)
+  reason            String
+  status            RefundStatus @default(PENDING)
+  razorpayRefundId  String?
+  processedAt       DateTime?
+  createdAt         DateTime     @default(now())
+
+  @@map("refunds")
+}
+
+enum PaymentMethod {
+  RAZORPAY
+  COD
+  WALLET
+  UPI
+  NETBANKING
+  CARD
+  EMI
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum FulfillStatus {
+  UNFULFILLED
+  PROCESSING
+  SHIPPED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+  RETURNED
+  RTO
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+// ─────────────────────────────────────────
+// COUPONS & LOYALTY
+// ─────────────────────────────────────────
+
+model Coupon {
+  id              String      @id @default(uuid())
+  code            String      @unique
+  type            CouponType
+  value           Decimal     @db.Decimal(10,2)
+  minCartValue    Decimal?    @db.Decimal(10,2)
+  maxDiscount     Decimal?    @db.Decimal(10,2)
+  totalUses       Int         @default(0)
+  maxUses         Int?
+  perUserLimit    Int         @default(1)
+  categoryIds     String[]
+  productIds      String[]
+  vendorIds       String[]
+  validFrom       DateTime    @default(now())
+  validTill       DateTime?
+  isActive        Boolean     @default(true)
+  description     String?
+  createdAt       DateTime    @default(now())
+
+  usages          CouponUsage[]
+
+  @@map("coupons")
+}
+
+model CouponUsage {
+  id        String   @id @default(uuid())
+  couponId  String
+  coupon    Coupon   @relation(fields: [couponId], references: [id])
+  userId    String
+  orderId   String
+  usedAt    DateTime @default(now())
+
+  @@map("coupon_usages")
+}
+
+enum CouponType {
+  FLAT
+  PERCENT
+  FREE_SHIPPING
+  BOGO
+  COMBO
+}
+
+model LoyaltyHistory {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  points    Int      // positive = earned, negative = spent
+  reason    String
+  orderId   String?
+  createdAt DateTime @default(now())
+
+  @@map("loyalty_history")
+}
+
+// ─────────────────────────────────────────
+// REVIEWS
+// ─────────────────────────────────────────
+
+model Review {
+  id               String   @id @default(uuid())
+  productId        String
+  product          Product  @relation(fields: [productId], references: [id])
+  userId           String
+  user             User     @relation(fields: [userId], references: [id])
+  orderItemId      String?  @unique
+  orderItem        OrderItem? @relation(fields: [orderItemId], references: [id])
+  rating           Int      // 1-5
+  title            String?
+  body             String   @db.Text
+  images           String[]
+  videos           String[]
+  isVerifiedPurchase Boolean @default(false)
+  helpfulCount     Int      @default(0)
+  sellerReply      String?
+  sellerRepliedAt  DateTime?
+  aiSentiment      String?  // positive, neutral, negative
+  isApproved       Boolean  @default(false)
+  isFeatured       Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("reviews")
+}
+
+// ─────────────────────────────────────────
+// VENDORS
+// ─────────────────────────────────────────
+
+model Vendor {
+  id               String        @id @default(uuid())
+  userId           String        @unique
+  user             User          @relation(fields: [userId], references: [id])
+  businessName     String
+  gstNumber        String
+  panNumber        String?
+  bankAccountName  String?
+  bankAccount      String?
+  bankIfsc         String?
+  commissionPct    Decimal       @default(10) @db.Decimal(5,2)
+  totalEarnings    Decimal       @default(0) @db.Decimal(12,2)
+  pendingPayout    Decimal       @default(0) @db.Decimal(12,2)
+  status           VendorStatus  @default(PENDING)
+  avgRating        Decimal       @default(0) @db.Decimal(3,2)
+  totalOrders      Int           @default(0)
+  createdAt        DateTime      @default(now())
+
+  products         Product[]
+  payouts          VendorPayout[]
+
+  @@map("vendors")
+}
+
+model VendorPayout {
+  id          String       @id @default(uuid())
+  vendorId    String
+  vendor      Vendor       @relation(fields: [vendorId], references: [id])
+  amount      Decimal      @db.Decimal(10,2)
+  tdsAmount   Decimal      @default(0) @db.Decimal(10,2)
+  netAmount   Decimal      @db.Decimal(10,2)
+  status      PayoutStatus @default(PENDING)
+  utrNumber   String?
+  paidAt      DateTime?
+  createdAt   DateTime     @default(now())
+
+  @@map("vendor_payouts")
+}
+
+enum VendorStatus {
+  PENDING
+  APPROVED
+  SUSPENDED
+  REJECTED
+}
+
+enum PayoutStatus {
+  PENDING
+  PROCESSING
+  PAID
+  FAILED
+}
+
+// ─────────────────────────────────────────
+// SUBSCRIPTIONS
+// ─────────────────────────────────────────
+
+model Subscription {
+  id                    String             @id @default(uuid())
+  userId                String
+  user                  User               @relation(fields: [userId], references: [id])
+  productId             String
+  variantInfo           Json?
+  interval              String             // weekly, monthly, quarterly
+  quantity              Int                @default(1)
+  addressId             String
+  razorpaySubId         String?
+  status                SubscriptionStatus @default(ACTIVE)
+  nextBillingDate       DateTime
+  lastOrderId           String?
+  createdAt             DateTime           @default(now())
+
+  @@map("subscriptions")
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAUSED
+  CANCELLED
+  EXPIRED
+}
+
+// ─────────────────────────────────────────
+// AFFILIATES
+// ─────────────────────────────────────────
+
+model AffiliateLink {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id])
+  code         String   @unique
+  commissionPct Decimal @default(5) @db.Decimal(5,2)
+  clicks       Int      @default(0)
+  conversions  Int      @default(0)
+  totalEarned  Decimal  @default(0) @db.Decimal(10,2)
+  pendingPayout Decimal @default(0) @db.Decimal(10,2)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  @@map("affiliate_links")
+}
+
+// ─────────────────────────────────────────
+// NOTIFICATIONS
+// ─────────────────────────────────────────
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  type      String   // order_update, review_reply, restock, promo
+  title     String
+  message   String
+  data      Json?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("notifications")
+}
+
+// ─────────────────────────────────────────
+// SETTINGS & CONTENT
+// ─────────────────────────────────────────
+
+model SiteSetting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("site_settings")
+}
+
+model Banner {
+  id         String   @id @default(uuid())
+  title      String
+  subtitle   String?
+  image      String
+  mobileImage String?
+  link       String?
+  position   String   // hero, category, flash_sale
+  sortOrder  Int      @default(0)
+  isActive   Boolean  @default(true)
+  validFrom  DateTime?
+  validTill  DateTime?
+  createdAt  DateTime @default(now())
+
+  @@map("banners")
+}
+
+model BlogPost {
+  id          String   @id @default(uuid())
+  title       String
+  slug        String   @unique
+  excerpt     String?
+  content     String   @db.Text
+  image       String?
+  authorId    String
+  categoryTag String?
+  tags        String[]
+  seoTitle    String?
+  seoDesc     String?
+  isPublished Boolean  @default(false)
+  publishedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("blog_posts")
+}
+
+model FAQ {
+  id        String   @id @default(uuid())
+  question  String
+  answer    String   @db.Text
+  category  String?  // shipping, returns, payment, general
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@map("faqs")
+}
