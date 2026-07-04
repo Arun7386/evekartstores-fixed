@@ -8,7 +8,7 @@ import { OrbitControls, Stage, useGLTF, Html } from '@react-three/drei'
 
 function Model({ url }: { url: string }) {
   const { scene } = useGLTF(url)
-  return <primitive object={scene} />
+  return <primitive object={scene as any} />
 }
 
 function Loader() {
